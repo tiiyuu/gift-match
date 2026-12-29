@@ -47,16 +47,15 @@ div.opt{justify-content:space-between}.opt i{position:absolute;inset:0 auto 0 0;
 .hold{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .hands{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}.hands button{font-size:52px;padding:22px 0;background:#fff}
 .fuse{height:12px;border-radius:6px;background:var(--sun);transform-origin:left;animation:fuse var(--t) linear forwards}@keyframes fuse{to{transform:scaleX(0)}}
-.drum{font-size:90px;width:220px;height:220px;border-radius:50%;margin:18px auto;display:block;background:#fff}.drum:active{transform:scale(.93)}
 .wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;margin:14px 0;font-size:15px;line-height:1.35}.wall svg{display:block;width:100%;border-radius:12px;margin:0 0 4px}
 .rows{display:grid;gap:8px;margin:14px 0;text-align:left}.rows div{display:flex;gap:10px;align-items:center;background:var(--deep);border-radius:12px;padding:6px 14px}
-.rows b{width:9em;font-weight:500;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.rows span{font-size:24px;line-height:1.3;letter-spacing:.2em}.rows svg{flex:1;height:26px}
+.rows b{width:9em;font-weight:500;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.rows span{font-size:24px;line-height:1.3;letter-spacing:.2em}
 .duo{display:flex;gap:12px;justify-content:center;margin:12px 0}.duo svg{width:110px;border-radius:12px}
 .holes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;touch-action:none;user-select:none;-webkit-user-select:none}.holes button{aspect-ratio:1;font-size:46px;line-height:1;padding:0;border-radius:50%;background:var(--deep)}
 .points{font-size:28px;font-weight:900;margin:8px 0}canvas.stage{background:var(--pink);max-width:min(420px,46vh)}
 .lamp{border-radius:14px;font-size:22px;font-weight:900;padding:3px;margin:6px 0;background:#7cbf5a;color:var(--ink)}.lamp.stop{background:var(--deep);color:#fff}
 .light{width:100%;height:44vh;font-size:44px;border-radius:28px;background:var(--deep);color:#fff}.light.on{background:#7cbf5a;color:var(--ink)}
-#film{position:fixed;inset:0;width:100%;height:100%;z-index:5}#cut{position:fixed;right:16px;bottom:16px;z-index:6}
+#film{position:fixed;inset:0;width:100%;height:100%;z-index:5}#cut{position:fixed;right:16px;bottom:16px;z-index:6}#cut.tap{left:16px;margin:auto;max-width:420px;background:var(--sun);color:var(--ink);font-size:20px;font-weight:900}
 [hidden]{display:none!important}
 #warn{background:var(--sun);color:var(--ink);font-weight:900;text-align:center;border-radius:12px;padding:8px 14px;margin:0 auto 16px;max-width:460px}#warn:empty{display:none}
 </style></head><body>
@@ -72,13 +71,12 @@ const ROUNDS = [
   {kind:'rush', icon:'🐎', title:'賽馬紅綠燈', hint:'綠燈狂點往前衝，每下 +1 步。紅燈還點就退 2 步！15 秒。', unit:'步', near:3},
   {kind:'catch', icon:'🎁', title:'接禮物', hint:'左右滑動籃子接禮物，15 秒。禮物 +1 分，炸彈 -2 分。', unit:'分', near:1},
   {kind:'map', icon:'🏝️', title:'埋寶藏', hint:'在島上點一個地方埋寶藏。跟別人埋得越近，默契越高。'},
-  {kind:'mole', icon:'🐹', title:'打地鼠', hint:'15 秒內打越多越好。地鼠 +1 分，炸彈 -2 分。', unit:'分', near:1},
+  {kind:'mole', icon:'🐹', title:'打地鼠', hint:'一次會冒出好幾個，15 秒內打越多越好。地鼠 +1 分，炸彈 -2 分。', unit:'分', near:1},
   {kind:'fist', icon:'✌️', title:'快手猜拳', hint:'連出 5 拳，每拳只有 2 秒。出一樣的拳才有默契。'},
   {kind:'dodge', icon:'☄️', title:'隕石閃避', hint:'點左半邊往左，點右半邊往右。閃過 +2 分，撞到 -5 分。20 秒。', unit:'分', near:2},
   {kind:'stack', icon:'🏗️', title:'疊禮物', hint:'點畫面放下禮物，沒對齊的部分會被切掉。30 秒內疊越高越好。', unit:'層', near:1},
   {kind:'ask', title:'最想收到哪種禮物？', opts:['好吃的', '實用的', '好笑的', '有質感的']},
   {kind:'react', icon:'⚡', title:'閃電反應', hint:'變綠的瞬間按下去，共 3 次，取平均。偷跑算 1000 毫秒。', unit:'毫秒', near:25, low:true},
-  {kind:'beat', icon:'🥁', title:'敲節奏', hint:'敲 6 下，快慢自己決定。節奏越像，默契越高。'},
   {kind:'draw', icon:'🐱', title:'畫一隻貓', hint:'從第一筆開始只有 15 秒。畫得越像，默契越高。'}
 ];
 const MAX = 20; // shortcut: 配對運算量是 2 的人數次方，超過 20 人要換演算法
@@ -92,7 +90,6 @@ const DIST = {
   balloon: gap,
   map: (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1]),
   fist: (a,b) => [...a].filter((c,i) => c==='-' || c!==b[i]).length,
-  beat: (a,b) => a.reduce((sum,t,i) => sum+Math.abs(t-b[i]), 0)/a.length,
   draw: (a,b) => 1-a.reduce((sum,v,i) => sum+v*b[i], 0)
 };
 function sketchGrid(strokes){ // 把畫縮放置中到 16×16 格再糊開一格，只比形狀、不比大小和位置
@@ -114,30 +111,34 @@ function closeness(vals, kind){
   for(const [i,j,d] of list) s[i][j] = s[j][i] = d===0 ? 1 : list.filter(x => x[2]>d).length/Math.max(1, list.length-1);
   return s;
 }
-// 先鎖定全場默契最高的兩人，其餘的人取「總默契最高」的配法。w[i][j] = 兩人的總分，人數一定要是雙數，回傳兩兩一組的編號
+// 一組的默契：兩兩平均
+const bond = (w,g) => g.length<3 ? w[g[0]][g[1]] : (w[g[0]][g[1]]+w[g[1]][g[2]]+w[g[0]][g[2]])/3;
+// 先鎖定全場默契最高的兩人，其餘的人取「總默契最高」的配法。w[i][j] = 兩人的總分，回傳每組的編號；人數是單數時剛好有一組 3 人
 function pairUp(w){
   const n = w.length;
+  if(n===3) return [[0,1,2]];
   let top = [0,1];
   for(let i=0; i<n; i++) for(let j=i+1; j<n; j++) if(w[i][j]>w[top[0]][top[1]]) top = [i,j];
   const rest = w.map((_,i) => i).filter(i => !top.includes(i));
-  const m = rest.length, best = new Float64Array(1<<m), mate = new Int8Array(1<<m);
+  const m = rest.length, best = new Float64Array(1<<m), pick = new Int32Array(1<<m), odd = new Uint8Array(1<<m);
   const low = mask => 31-Math.clz32(mask & -mask);
   for(let mask=1; mask<1<<m; mask++){
-    const i = low(mask), left = mask & ~(1<<i);
-    best[mask] = -1;
-    for(let j=i+1; j<m; j++) if(left>>j & 1){
-      const prev = best[left & ~(1<<j)];
-      const v = prev + w[rest[i]][rest[j]];
-      if(prev>=0 && v>best[mask]){ best[mask] = v; mate[mask] = j }
+    const i = low(mask);
+    best[mask] = -1; odd[mask] = 1-odd[mask & mask-1];
+    const use = (...g) => {
+      const group = g.reduce((v,k) => v | 1<<k, 0), prev = best[mask & ~group];
+      if(prev<0) return; // 剩一個人落單，不行
+      const v = prev+bond(w, g.map(k => rest[k]));
+      if(v>best[mask]){ best[mask] = v; pick[mask] = group }
+    };
+    for(let j=i+1; j<m; j++) if(mask>>j & 1){
+      use(i, j);
+      if(odd[mask]) for(let k=j+1; k<m; k++) if(mask>>k & 1) use(i, j, k);
     }
   }
   const groups = [top];
-  for(let mask=(1<<m)-1; mask;){
-    const i = low(mask), j = mate[mask];
-    groups.push([rest[i], rest[j]]);
-    mask &= ~(1<<i) & ~(1<<j);
-  }
-  return groups.sort((a,b) => w[b[0]][b[1]]-w[a[0]][a[1]]);
+  for(let mask=(1<<m)-1; mask; mask &= ~pick[mask]) groups.push(rest.filter((_,k) => pick[mask]>>k & 1));
+  return groups.sort((a,b) => bond(w,b)-bond(w,a));
 }
 // 結算動畫的分幕：最後一名先公布，第 1 名壓軸。n = 組數，at / len 是毫秒
 function scenes(n){
@@ -204,19 +205,19 @@ function totals(ids){
   const all = ROUNDS.map((_,r) => roundScore(ids, r));
   return ids.map((_,i) => ids.map((_,j) => all.reduce((sum,m) => sum+m[i][j], 0)));
 }
-function percent([a,b]){
+function percent(g){
   const ids = data.s.pairs.flat();
-  return Math.round(totals(ids)[ids.indexOf(a)][ids.indexOf(b)]/ROUNDS.length*100);
+  return Math.round(bond(totals(ids), g.map(id => ids.indexOf(id)))/ROUNDS.length*100);
 }
 function proof(g){ // 這一組哪裡像
   const text = ROUNDS.map(({kind,opts}, r) => {
     const v = g.map(id => answer(id,r));
     if(kind==='draw' || v.some(x => x==null)) return '';
-    const d = DIST[kind](...v);
+    const d = Math.max(...v.flatMap((a,i) => v.slice(i+1).map(b => DIST[kind](a,b)))); // 3 人組看差最多的兩人
     if(ROUNDS[r].unit) return d>ROUNDS[r].near ? '' : ROUNDS[r].title+(d ? `只差 ${d} ${ROUNDS[r].unit}` : '同分');
     if(kind==='ask') return d ? '' : `都選「${opts[v[0]]}」`;
-    if(kind==='fist') return d<=2 ? `猜拳同 ${5-d} 拳` : '';
-    return {balloon:d<.1 && '氣球吹得一樣大', map:d<15 && '寶藏埋在同一區', beat:d<200 && '節奏幾乎一樣'}[kind] || '';
+    if(kind==='fist') return d<=2 ? `猜拳${g.length>2 ? '兩兩至少' : ''}同 ${5-d} 拳` : '';
+    return {balloon:d<.1 && '氣球吹得一樣大', map:d<15 && '寶藏埋在同一區'}[kind] || '';
   }).filter(Boolean);
   const r = ROUNDS.findIndex(x => x.kind==='draw'), art = r<0 ? [] : g.map(id => answer(id,r)).filter(Boolean);
   return `<div class="duo">${art.map(sketch).join('')}</div><ul class="same">${text.map(t => `<li>${t}</li>`).join('')}</ul>`;
@@ -237,10 +238,12 @@ function beep(hz, after=0){
   o.frequency.value = hz; v.gain.setValueAtTime(.4, t); v.gain.exponentialRampToValueAtTime(.001, t+.15);
   o.connect(v).connect(ac.destination); o.start(t); o.stop(t+.16);
 }
-function gifts(faces){ // 每人一個禮物盒，用同一條緞帶綁在一起
-  const x = i => 110+i*220;
-  return `<svg class="gifts" viewBox="0 0 ${faces.length*220} 215" aria-hidden="true">
-    <path d="${faces.slice(1).map((_,i) => `M${x(i)} 62C${x(i)+60} -14 ${x(i+1)-60} -14 ${x(i+1)} 62`).join('')}" fill="none" stroke="#ffd84d" stroke-width="12"/>
+function gifts(faces){ // 每人一個禮物盒，用同一條緞帶綁在一起；3 個人時緞帶是送禮的箭頭
+  const x = i => 110+i*220, trio = faces.length>2, tip = trio ? ' marker-end="url(#tip)"' : '';
+  return `<svg class="gifts" viewBox="0 ${trio ? '-40 660 330' : `0 ${faces.length*220} 215`}" aria-hidden="true">
+    <marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.500" markerHeight="3.500" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ffd84d"/></marker>
+    ${faces.slice(1).map((_,i) => `<path d="M${x(i)} 62C${x(i)+60} -14 ${x(i+1)-60} -14 ${x(i+1)-(trio ? 22 : 0)} ${trio ? 40 : 62}" fill="none" stroke="#ffd84d" stroke-width="12"${tip}/>`).join('')}
+    ${trio ? `<path d="M${x(2)} 214C${x(2)-60} 296 ${x(0)+60} 296 ${x(0)+8} 226" fill="none" stroke="#ffd84d" stroke-width="12"${tip}/>` : ''}
     ${faces.map((f,i) => `<g transform="translate(${x(i)-110})"><path d="M42 102h136v106H42z" fill="${i%2 ? '#fff' : '#ffb3c1'}"/><path d="M30 70h160v34H30z" fill="${i%2 ? '#ffe3e8' : '#ff8fa5'}"/>
       <path d="M101 70h18v138h-18z" fill="#ffd84d"/><path d="M110 68C70 20 44 52 110 68C176 52 150 20 110 68z" fill="#ffd84d" stroke="#d9a900" stroke-width="3"/>
       <circle cx="110" cy="156" r="38" fill="#fff" stroke="#ffd84d" stroke-width="5"/><text x="110" y="173" font-size="46" font-weight="900" text-anchor="middle" fill="#c4122f">${esc(f)}</text></g>`).join('')}</svg>`;
@@ -251,12 +254,16 @@ const roundHead = r => `<h2>第 ${r+1} / ${ROUNDS.length} 關</h2><h1>${ROUNDS[r
 // 每個小遊戲：box = 畫面，done(值) = 交出結果，alive() = 這一關還沒結束
 const seeded = v => () => (v = v*16807%2147483647)/2147483647; // 每支手機出現的順序都一樣，才公平
 const ready = (box, text, run) => { box.innerHTML = `<button class="go">${text}</button>`; box.firstChild.onclick = run };
+const pen = c => { // 照螢幕實際像素畫才不會糊，座標仍然是 300×360
+  const k = c.clientWidth*Math.min(3, devicePixelRatio||1)/300, x = c.getContext('2d');
+  c.width = Math.round(300*k); c.height = Math.round(360*k); x.scale(k, k); return x;
+};
 const fuse = sec => `<div class="fuse" style="--t:${sec}s"></div>`;
 const PLAY = {
   rush(box, done, alive){
     ready(box, '準備好了，上馬', () => {
       box.innerHTML = fuse(15)+'<p class="lamp" id="lamp"></p><canvas class="stage" width="300" height="360" tabindex="0" aria-label="點擊讓馬前進"></canvas>';
-      const c = box.querySelector('canvas'), x = c.getContext('2d'), rnd = seeded(43218765), t0 = performance.now(), reds = [];
+      const c = box.querySelector('canvas'), x = pen(c), rnd = seeded(43218765), t0 = performance.now(), reds = [];
       for(let a=1500+rnd()*2500; a<14500;){ const d = 700+rnd()*1300; reds.push([a, a+d]); a += d+900+rnd()*2600 } // 紅燈時間隨機，但每支手機相同
       const red = () => { const t = performance.now()-t0; return reds.some(([from,to]) => t>=from && t<to) };
       let score = 0;
@@ -281,7 +288,7 @@ const PLAY = {
   dodge(box, done, alive){
     ready(box, '準備好了，起飛', () => {
       box.innerHTML = fuse(20)+'<p class="points" id="pts">0 分</p><canvas class="stage" width="300" height="360" tabindex="0" aria-label="點左右兩邊閃躲隕石"></canvas>';
-      const c = box.querySelector('canvas'), x = c.getContext('2d'), rnd = seeded(65432187), t0 = performance.now(), rocks = [];
+      const c = box.querySelector('canvas'), x = pen(c), rnd = seeded(65432187), t0 = performance.now(), rocks = [];
       for(let a=600; a<18500; a+=620-a/75){ // 越後面越快，也越常一次兩顆，但一定留一條路
         const free = Math.floor(rnd()*3), two = rnd()<.2+a/30000;
         rocks.push({at:a, fall:1450-a/32, lanes:two ? [0,1,2].filter(l => l!==free) : [(free+1)%3]});
@@ -315,8 +322,8 @@ const PLAY = {
   catch(box, done, alive){
     ready(box, '準備好了，開始接', () => {
       box.innerHTML = fuse(15)+'<p class="points" id="pts">0 分</p><canvas class="stage" width="300" height="360" tabindex="0" aria-label="左右移動籃子接禮物"></canvas>';
-      const c = box.querySelector('canvas'), x = c.getContext('2d'), rnd = seeded(72345678), t0 = performance.now();
-      const items = Array.from({length:34}, (_,k) => ({at:k*400, x:25+rnd()*250, bad:rnd()<.25, fall:1800-k*22}));
+      const c = box.querySelector('canvas'), x = pen(c), rnd = seeded(72345678), t0 = performance.now();
+      const items = Array.from({length:36}, (_,k) => ({at:k*400, x:25+rnd()*250, bad:rnd()<.25, fall:1250-k*20}));
       let at = 150, score = 0;
       const move = v => at = Math.max(20, Math.min(280, v));
       c.onpointerdown = c.onpointermove = e => { const f = c.getBoundingClientRect(); move((e.clientX-f.left)/f.width*300) };
@@ -344,31 +351,33 @@ const PLAY = {
     ready(box, '準備好了，開打', () => {
       box.innerHTML = fuse(15)+'<p class="points" id="pts">0 分</p><div class="holes">'+'<button aria-label="洞"></button>'.repeat(9)+'</div>';
       const holes = [...box.querySelectorAll('.holes button')], rnd = seeded(91827364), end = performance.now()+15000;
-      let score = 0, up = 0, bad = false, hit = true;
+      let score = 0, wave = [], up = new Map(); // up：還沒被打的洞 → 是不是炸彈
       holes.forEach((h,i) => h.onpointerdown = () => {
-        if(hit || i!==up) return;
-        hit = true; score = Math.max(0, score+(bad ? -2 : 1));
+        if(!up.has(i)) return;
+        const bad = up.get(i); up.delete(i); score = Math.max(0, score+(bad ? -2 : 1));
         h.textContent = bad ? '💥' : '⭐'; $('pts').textContent = score+' 分'; beep(bad ? 160 : 660);
       });
       (function next(){
         if(!alive()) return;
         const left = end-performance.now();
         if(left<=0) return done(score);
-        holes[up].textContent = '';
-        up = (up+1+Math.floor(rnd()*8))%9; bad = rnd()<.2; hit = false; // 不會連續出現在同一個洞
-        holes[up].textContent = bad ? '💣' : '🐹';
-        setTimeout(next, 480+left/15000*420); // 越後面越快
+        wave.forEach(i => holes[i].textContent = '');
+        const free = holes.map((_,i) => i).filter(i => !wave.includes(i)); // 不會連續出現在同一個洞
+        wave = Array.from({length:2+Math.floor(rnd()*3)}, () => free.splice(Math.floor(rnd()*free.length), 1)[0]);
+        up = new Map(wave.map(i => [i, rnd()<.3]));
+        up.forEach((bad,i) => holes[i].textContent = bad ? '💣' : '🐹');
+        setTimeout(next, 420+left/15000*330); // 越後面越快
       })();
     });
   },
   stack(box, done, alive){
     ready(box, '準備好了，開始疊', () => {
       box.innerHTML = fuse(30)+'<p class="points" id="pts">0 層</p><canvas class="stage" width="300" height="360" tabindex="0" aria-label="點一下放下禮物"></canvas>';
-      const c = box.querySelector('canvas'), x = c.getContext('2d'), color = ['#c4122f','#ffd84d','#7cbf5a','#2f9fd0'], tower = [{x:80, w:140}], begin = performance.now();
+      const c = box.querySelector('canvas'), x = pen(c), color = ['#c4122f','#ffd84d','#7cbf5a','#2f9fd0'], tower = [{x:80, w:140}], begin = performance.now();
       let t0 = begin, over = false;
       const finish = () => { over = true; if(alive()) done(tower.length-1) };
       const pos = () => { // 左右來回，越高越快
-        const span = 300-tower.at(-1).w, m = (performance.now()-t0)/1000*(110+tower.length*16)%(2*span);
+        const span = 300-tower.at(-1).w, m = (performance.now()-t0)/1000*(110+tower.length*32)%(2*span);
         return m<span ? m : 2*span-m;
       };
       const drop = () => {
@@ -451,18 +460,6 @@ const PLAY = {
     };
     ready(box, '準備好了，出拳', next);
   },
-  beat(box, done, alive){
-    box.innerHTML = '<button class="drum hold" aria-label="敲鼓">🥁</button><p id="left">還有 6 下</p>';
-    const hits = [], hit = () => {
-      if(hits.length===6 || !alive()) return;
-      hits.push(performance.now()); beep(330); $('left').textContent = `還有 ${6-hits.length} 下`;
-      if(hits.length<6) return;
-      let sum = 0; // 兩下之間最多算 1.5 秒
-      done(hits.slice(1).map((t,i) => sum += Math.round(Math.min(1500, t-hits[i]))));
-    };
-    const b = box.firstChild;
-    b.onpointerdown = hit; b.onkeydown = e => { if(!e.repeat && (e.key===' ' || e.key==='Enter')) hit() }; b.oncontextmenu = e => e.preventDefault();
-  },
   draw(box, done, alive){
     box.innerHTML = '<div id="fuse"></div><svg class="stage paper" viewBox="0 0 100 100"></svg><button class="go" id="ok" disabled>畫好了</button>';
     const pad = box.querySelector('svg'), lines = []; let line = null, count = 0, last = '';
@@ -497,10 +494,6 @@ const SHOW = { // ids 只含有作答的人
   balloon: (ids, r) => `<div class="wall">${ids.map(id => `<div>${balloon(answer(id,r))}${tag(id)}</div>`).join('')}</div>`,
   map: (ids, r) => island(ids.map(id => [...answer(id,r), who(id).emoji])),
   fist: (ids, r) => `<div class="rows">${ids.map(id => row(id, tag(id), `<span>${[...answer(id,r)].map(c => HANDS[c] || '💤').join('')}</span>`)).join('')}</div>`,
-  beat(ids, r){
-    const end = Math.max(...ids.map(id => answer(id,r).at(-1)));
-    return `<div class="rows">${ids.map(id => row(id, tag(id), `<svg viewBox="0 0 200 20">${[0, ...answer(id,r)].map(t => `<circle cx="${8+t/end*184}" cy="10" r="6" fill="#ffd84d"/>`).join('')}</svg>`)).join('')}</div>`;
-  },
   draw: (ids, r) => `<div class="wall">${ids.map(id => `<div>${sketch(answer(id,r))}${tag(id)}</div>`).join('')}</div>`
 };
 function closest(ids, r){ // 這一關最同步的組合；超過 3 組同分就不列
@@ -543,7 +536,7 @@ function wireTicket(box){
     }catch(e){ if(e.name!=='AbortError') b.textContent = '請長按下面的網址複製' }
   };
 }
-const misfit = n => n<2 ? '至少要 2 人' : n>MAX ? `最多 ${MAX} 人，要移除幾位` : n%2 ? `現在 ${n} 人是單數，要再加一位或移除一位，才能兩兩一組` : '';
+const misfit = n => n<2 ? '至少要 2 人' : n>MAX ? `最多 ${MAX} 人，要移除幾位` : '';
 let armed = '';
 function chips(ids){ // 玩家名單；主持人點兩下可以移除離開的人
   $('chips').replaceChildren(...ids.map(id => {
@@ -565,12 +558,12 @@ function autoShow(){ // 全員完成就自動公布，由主持人的手機執�
 }
 
 /* ---------- 畫面 ---------- */
-let replay = 0; // 自己重看動畫的開始時間
+let replay = 0, seen = 0; // 自己重看動畫的開始時間、已經點掉的那一次動畫
 function render(){
   const s = data.s || {phase:'lobby'}, players = data.p||{}, ids = Object.keys(players);
   if(me && !players[me.id]){ me = null; memory.removeItem('gift-me-'+room) }
   if(s.phase!=='pairs') replay = 0;
-  const start = replay || s.at, rolling = !!me && s.phase==='pairs' && now()-start<runtime(s);
+  const start = replay || s.at, rolling = !!me && s.phase==='pairs' && seen!==start && (now()-start<runtime(s) || viewKey==='film'+start); // 播完停在冠軍，點一下才離開
   $('door').hidden = !me || rolling || (isHost && s.phase==='lobby'); // 主持人的大廳已經有 QR code
   if(rolling) $('card').close();
   if(!me){
@@ -594,12 +587,12 @@ function render(){
   if(s.phase==='lobby'){
     if(view('lobby'+(isHost || me.emoji), `${isHost ? ticket : `${gifts([me.emoji,'?'])}<h1>${esc(me.name)}，你加入了</h1>`}
       <p id="note" style="margin-top:14px"></p><div class="chips" id="chips"></div>
-      <ol><li>每人準備一份禮物，先不要說是什麼。</li><li>${ROUNDS.length} 關小遊戲，憑直覺玩，不要討論。做得越像，默契越高。</li><li>全部玩完，每支手機同時播放結算，從最後一名公布到第 1 名。</li><li>同一組的人互換禮物。</li></ol>
+      <ol><li>每人準備一份禮物，先不要說是什麼。</li><li>${ROUNDS.length} 關小遊戲，憑直覺玩，不要討論。做得越像，默契越高。</li><li>全部玩完，每支手機同時播放結算，從最後一名公布到第 1 名。</li><li>同一組的人互換禮物。人數是單數時，有一組是 3 個人，照隨機箭頭送。</li></ol>
       ${isHost ? '<div class="bar"><button class="go" id="go">開始遊戲</button></div>' : ''}`) && isHost){
       wireTicket($('app'));
       $('go').onclick = () => set('s', {phase:'ask', q:0});
     }
-    $('note').textContent = (misfit(ids.length) || `目前 ${ids.length} 人，會配成 ${ids.length/2} 組`)+`。${isHost ? '點名字可移除' : '等主持人開始'}`;
+    $('note').textContent = (misfit(ids.length) || `目前 ${ids.length} 人，會配成 ${ids.length>>1} 組${ids.length%2 ? '，有一組是 3 個人' : ''}`)+`。${isHost ? '點名字可移除' : '等主持人開始'}`;
     if(isHost) $('go').disabled = !!misfit(ids.length);
     chips(ids);
   } else if(s.phase==='ask'){
@@ -620,25 +613,24 @@ function render(){
     const {kind, unit} = ROUNDS[s.q], done = ids.filter(id => answer(id,s.q)!=null), best = kind==='ask' ? [] : closest(done, s.q), last = s.q===ROUNDS.length-1;
     if(view('show'+s.q+isHost, `${roundHead(s.q)}<p class="near">${verdict(done, s.q)}</p>${isHost && last ? '<p id="note" role="status"></p><div class="chips" id="chips"></div>' : ''}
       ${best.length ? `<p>全場${unit ? '分數最接近' : '最同步'}：${best.map(g => g.map(tag).join(' × ')).join('、')}</p>` : ''}
-      ${kind==='beat' && best.length ? '<button class="quiet" id="hear">聽最同步的節奏</button>' : ''}
       ${done.length ? SHOW[kind](done, s.q, ids.length) : ''}
       ${isHost ? `<div class="bar"><button class="go" id="go">${last ? '默契大結算' : '下一關'}</button></div>` : `<p>等主持人${last ? '開始結算' : '按下一關'}</p>`}`)){
-      if($('hear')) $('hear').onclick = () => best[0].forEach((id,i) => [0, ...answer(id,s.q)].forEach(t => beep(i ? 660 : 330, t)));
       if(isHost) $('go').onclick = () => {
         if(!last) return set('s', {phase:'ask', q:s.q+1});
         const all = Object.keys(data.p||{}); // 按下當時的名單，不用畫面剛出現時的
-        set('s', {phase:'pairs', at:Math.round(now())+400, pairs:pairUp(totals(all)).map(g => g.map(i => all[i]))});
+        // 3 人組照陣列順序送：1→2→3→1。不送給自己只有正反兩種送法，隨機挑一種
+        set('s', {phase:'pairs', at:Math.round(now())+400, pairs:pairUp(totals(all)).map(g => (g.length>2 && Math.random()<.5 ? [...g].reverse() : g).map(i => all[i]))});
       };
     }
-    if(isHost && last){ // 中途有人離開或加入，結算前要先湊成雙數
+    if(isHost && last){ // 中途有人離開或加入，人數不對就不能結算
       const bad = misfit(ids.length);
       $('note').textContent = bad && bad+'。點名字可移除'; $('go').disabled = !!bad;
       chips(bad ? ids : []);
     }
   } else if(rolling) film(s, start);
   else if(view('end'+s.at+isHost, `${partner(s)}<h2>默契總排名</h2>
-    <ol class="rank">${s.pairs.map((g,i) => `<li${g.includes(me.id) ? ' class="me"' : ''}><b>${i ? i+1 : '👑'}</b><span>${g.map(tag).join(' × ')}</span>${percent(g)}%</li>`).join('')}</ol>
-    ${s.pairs.length>1 ? `<h2>交換禮物</h2><ol><li>從第 ${s.pairs.length} 名開始，一組一組交換、拆禮物。</li><li>第 1 名壓軸，可以挑一組，整組交換一次，也可以不換。</li></ol>` : ''}
+    <ol class="rank">${s.pairs.map((g,i) => `<li${g.includes(me.id) ? ' class="me"' : ''}><b>${i ? i+1 : '👑'}</b><span>${g.length>2 ? [...g, g[0]].map(id => tag(id).replace(' ', '&nbsp;')).join(' → ') : g.map(tag).join(' × ')}</span>${percent(g)}%</li>`).join('')}</ol>
+    ${s.pairs.length>1 ? `<h2>交換禮物</h2><ol><li>從第 ${s.pairs.length} 名開始，一組一組交換、拆禮物。</li>${s.pairs.some(g => g.length>2) ? '<li>3 人組照箭頭，把禮物送給下一位。</li>' : ''}${s.pairs.slice(1).some(g => g.length<3) ? '<li>第 1 名壓軸，可以挑一個兩人組，整組交換一次，也可以不換。</li>' : ''}</ol>` : ''}
     <button class="quiet" id="again">再看一次動畫</button>${isHost ? '<br><br><button class="quiet" id="reset">再玩一次</button>' : ''}`)){
     scrollTo(0,0);
     $('again').onclick = () => { replay = now(); render() };
@@ -651,8 +643,9 @@ function render(){
 function partner(s){ // 我跟誰換禮物
   const i = s.pairs.findIndex(g => g.includes(me.id)), g = s.pairs[i];
   if(!g) return '<h1>你加入時已經配對完了</h1><p>等下一輪開始。</p><br>';
-  const mate = who(g.find(id => id!==me.id));
-  return `<h2>${i ? `第 ${i+1} 名` : '👑 默契冠軍'}</h2>${gifts([me.emoji, mate.emoji])}<h1>和 ${esc(mate.name)} 交換禮物</h1>${proof(g)}`;
+  const [to, from] = [1, g.length-1].map(k => who(g[(g.indexOf(me.id)+k)%g.length])); // 兩人組時是同一個人
+  return `<h2>${i ? `第 ${i+1} 名` : '👑 默契冠軍'}</h2>${gifts([me, to, from].slice(0, g.length).map(p => p.emoji))}
+    ${g.length>2 ? `<h1>把禮物送給 ${esc(to.name)}</h1><p>你會收到 ${esc(from.name)} 的禮物</p>` : `<h1>和 ${esc(to.name)} 交換禮物</h1>`}${proof(g)}`;
 }
 
 /* ---------- 結算動畫 ---------- */
@@ -664,10 +657,10 @@ const rise = v => 1-(1-Math.max(0, Math.min(1, v)))**3;
 const runtime = s => { const last = scenes(s.pairs.length).at(-1); return last.at+last.len };
 function film(s, start){
   const key = 'film'+start;
-  if(!view(key, `<canvas id="film" role="img" aria-label="正在公布默契排名"></canvas>${replay ? '<button class="quiet" id="cut">略過</button>' : ''}`)) return;
-  if(replay) $('cut').onclick = () => { replay = 0; render() };
-  const c = $('film'), x = c.getContext('2d'), acts = scenes(s.pairs.length), end = runtime(s), pct = s.pairs.map(percent);
+  if(!view(key, `<canvas id="film" role="img" aria-label="正在公布默契排名"></canvas><button class="quiet" id="cut"${replay ? '' : ' hidden'}>略過</button>`)) return;
+  const leave = () => { seen = start; render() }, c = $('film'), x = c.getContext('2d'), acts = scenes(s.pairs.length), pct = s.pairs.map(percent);
   const all = s.pairs.flat().sort(), ours = i => s.pairs[i].includes(me.id); // 排序過才不會先洩漏誰跟誰一組
+  $('cut').onclick = leave;
   let H = 640, W = 360, heard = now()-start; // 座標以畫面中心為 0，寬至少 360、高至少 600
   const say = (text, y, size, color='#fff', X=0, max=336) => { x.font = `900 ${size}px "Noto Sans TC",system-ui,sans-serif`; x.fillStyle = color; x.fillText(text, X, y, max) };
   const face = (id, [X, Y], r, wide) => {
@@ -676,6 +669,14 @@ function film(s, start){
     if(wide) say(who(id).name, Y+r+22, 20, '#fff', X, wide);
   };
   const tie = (a, b, w, up) => { x.beginPath(); x.moveTo(...a); x.quadraticCurveTo((a[0]+b[0])/2, (a[1]+b[1])/2-up, ...b); x.lineWidth = w; x.strokeStyle = GOLD; x.stroke() };
+  const arrows = ([a, mid, b], r, w) => { // 3 人組的送禮方向：左→中→右，再繞回左邊
+    const top = a[1]-r, bend = top-w*17, turn = Math.atan2(top-bend, a[0]), tip = [a[0]-Math.cos(turn)*w*2, top-Math.sin(turn)*w*2];
+    const head = (X, Y, spin) => { x.save(); x.translate(X, Y); x.rotate(spin); x.beginPath(); x.moveTo(w*2, 0); x.lineTo(0, -w*1.5); x.lineTo(0, w*1.5); x.fill(); x.restore() };
+    x.lineWidth = w; x.lineCap = 'butt'; x.strokeStyle = x.fillStyle = GOLD; x.beginPath();
+    for(const [p,q] of [[a,mid],[mid,b]]){ x.moveTo(p[0], p[1]); x.lineTo(q[0]-r-w*2.5, q[1]) }
+    x.moveTo(b[0], top); x.quadraticCurveTo(0, bend, ...tip); x.stroke();
+    head(mid[0]-r-w*2.5, mid[1], 0); head(b[0]-r-w*2.5, b[1], 0); head(...tip, turn);
+  };
   const flash = v => { if(!calm && v>0){ x.fillStyle = `rgba(255,255,255,${v})`; x.fillRect(-W, -H, 2*W, 2*H) } };
   const us = y => { x.lineCap = 'round'; x.lineWidth = 50; x.strokeStyle = '#fff'; x.beginPath(); x.moveTo(-70, y); x.lineTo(70, y); x.stroke(); say('就是你們！', y+1, 26, INK) };
   const burst = (t, X, Y, seed) => {
@@ -701,11 +702,11 @@ function film(s, start){
       x.globalAlpha = Math.min(1, (len-t)/250);
       if(!calm && k>0 && k<350) x.translate(Math.sin(k*.09)*9*(1-k/350), 0);
       const far = calm || k>0 ? 0 : 1-(t/hit)**3, spring = calm || k<0 ? 0 : Math.exp(-k/170)*Math.sin(k/45)*16;
-      const at = [-1,1].map(side => [side*(68+far*260+spring), -14]);
+      const trio = g.length>2, at = (trio ? [-1,0,1] : [-1,1]).map(side => [side*((trio ? 112 : 68)+far*260+spring), side ? -14 : far*400-14]);
       x.save(); x.translate(0, -H*.31); if(!calm) x.scale(1+2.4*(1-rise(t/280)), 1+2.4*(1-rise(t/280))); say(`第 ${i+1} 名`, 0, 58, GOLD); x.restore();
-      if(k>0) tie(...at, 9, 90);
+      if(k>0) trio ? arrows(at, 38, 8) : tie(...at, 9, 90);
       burst(k, 0, -14, i*100);
-      g.forEach((id,j) => face(id, at[j], 56, 128));
+      g.forEach((id,j) => face(id, at[j], trio ? 38 : 56, trio ? 104 : 128));
       if(k>150) say(`默契 ${Math.round(pct[i]*rise((k-150)/800))}%`, H*.2, 46, GOLD);
       if(k>350 && ours(i)) us(H*.34);
       flash(.8-t/300);
@@ -730,13 +731,13 @@ function film(s, start){
       for(let i=0; i<12; i++){ x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, H, i/12*TAU, (i+.5)/12*TAU); x.fill() }
       x.restore();
       for(let i=0; i<12; i++) burst(t-300-i*680, (dice(i)-.5)*300, (dice(i+.3)-.8)*H*.5, i*77);
-      const at = [-1,1].map(side => [side*75*pop, -24]);
-      tie(...at, 11, 110*pop);
-      g.forEach((id,j) => face(id, at[j], 64*pop));
+      const trio = g.length>2, at = (trio ? [-1,0,1] : [-1,1]).map(side => [side*(trio ? 114 : 75)*pop, -24]);
+      trio ? arrows(at, 42*pop, 9) : tie(...at, 11, 110*pop);
+      g.forEach((id,j) => face(id, at[j], (trio ? 42 : 64)*pop));
       say('👑', -110-(calm ? 0 : (1-rise((t-500)/400))*H*.6), 78);
       say('默契冠軍', -H*.37, 54, GOLD);
-      say(g.map(id => who(id).name).join(' × '), 78, 36); say(`默契 ${Math.round(pct[0]*rise((t-500)/1200))}%`, 134, 50, GOLD);
-      if(t>1000 && ours(0)) us(H*.36);
+      say(g.map(id => who(id).name).join(trio ? ' → ' : ' × '), 78, 36); say(`默契 ${Math.round(pct[0]*rise((t-500)/1200))}%`, 134, 50, GOLD);
+      if(t>1000 && ours(0)) us(H*.32);
       if(!calm) for(let i=0; i<60; i++){
         x.fillStyle = CONFETTI[i%5];
         x.fillRect((dice(i)-.5)*W+Math.sin(t/420+i)*12, (dice(i+.5)*H+t*(.08+dice(i+.2)*.12))%(H+20)-H/2-10, 1+7*Math.abs(Math.sin(t/140+i)), 10);
@@ -754,8 +755,8 @@ function film(s, start){
   const cues = acts.flatMap(a => SOUND[a.kind].map(([t,hz], k) => ({at:a.at+t, hz, buzz:!k && a.i!=null && ours(a.i)})));
   (function frame(){
     if(viewKey!==key) return;
-    const t = now()-start, act = acts.filter(a => t>=a.at).at(-1) || acts[0], dpr = Math.min(2, devicePixelRatio||1), w = c.clientWidth, h = c.clientHeight;
-    if(t>=end) return render();
+    const t = now()-start, act = acts.filter(a => t>=a.at).at(-1) || acts[0], dpr = Math.min(3, devicePixelRatio||1), w = c.clientWidth, h = c.clientHeight;
+    if(act.kind==='crown' && t-act.at>2500 && !c.onclick){ c.onclick = leave; $('cut').hidden = false; $('cut').className = 'tap'; $('cut').textContent = '👆 點一下，看默契總排名' }
     if(c.width!==Math.round(w*dpr) || c.height!==Math.round(h*dpr)){ c.width = Math.round(w*dpr); c.height = Math.round(h*dpr) }
     const fit = Math.min(w/360, h/600); W = w/fit; H = Math.min(760, h/fit);
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1;
