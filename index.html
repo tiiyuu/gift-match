@@ -75,13 +75,13 @@ const DATABASE_URL = 'https://gift-match-95647-default-rtdb.asia-southeast1.fire
 // 關卡可以自己增減、換順序。kind:'ask' 是問答，其他是小遊戲；有 unit 的會排名，分數越接近默契越高
 const ROUNDS = [
   {kind:'balloon', icon:'🎈', title:'吹氣球', hint:'按住開始吹，覺得夠大就放開。吹太久會爆，只能吹一次！'},
-  {kind:'rush', icon:'🐎', title:'賽馬紅綠燈', hint:'綠燈狂點往前衝，每下 +1 步。紅燈還點就退 2 步！15 秒。', unit:'步', near:3},
-  {kind:'catch', icon:'🎁', title:'接禮物', hint:'左右滑動籃子，15 秒。禮物 +1 分，炸彈 -2 分。好幾邊會同時掉禮物，看準要接哪一邊，硬闖會撞到炸彈！', unit:'分', near:1},
+  {kind:'rush', icon:'🐎', title:'賽馬紅綠燈', hint:'綠燈狂點往前衝，每下 +1 步。紅燈還點就退 2 步，會退到負的！15 秒。', unit:'步', near:3},
+  {kind:'catch', icon:'🎁', title:'接禮物', hint:'左右滑動籃子，15 秒。禮物 +1 分，炸彈和引線 -2 分。好幾邊會同時掉禮物，看準要接哪一邊，硬闖會撞到！', unit:'分', near:1},
   {kind:'map', icon:'🏝️', title:'埋寶藏', hint:'在島上滑動，選一個地方埋寶藏。跟別人埋得越近，默契越高。'},
   {kind:'mole', icon:'🐹', title:'打地鼠', hint:'一次會冒出好幾個，15 秒內打越多越好。地鼠 +1 分，炸彈 -2 分。', unit:'分', near:1},
   {kind:'fist', icon:'✌️', title:'快手猜拳', hint:'連出 5 拳，每拳只有 2 秒。出一樣的拳才有默契。'},
   {kind:'dodge', icon:'☄️', title:'隕石閃避', hint:'點左半邊往左，點右半邊往右。閃過 +2 分，撞到 -5 分。20 秒，越來越快！', unit:'分', near:2},
-  {kind:'timer', icon:'⏱️', title:'盲抓五秒', hint:'按下開始就計時，2 秒後數字會消失。覺得剛好 5 秒時點一下，只有一次機會！', unit:'秒', near:.15, aim:5},
+  {kind:'timer', icon:'⏱️', title:'盲抓五秒', hint:'按下開始就計時，數字會慢慢淡掉。覺得剛好 5 秒時點一下，只有一次機會！', unit:'秒', near:.15, aim:5},
   {kind:'stack', icon:'🏗️', title:'疊禮物', hint:'點畫面任何地方放下禮物，沒對齊的部分會被切掉。30 秒內疊越高越好。', unit:'層', near:1},
   {kind:'ask', title:'最想收到哪種禮物？', opts:['好吃的', '實用的', '好笑的', '有質感的']},
   {kind:'react', icon:'⚡', title:'閃電反應', hint:'變綠的瞬間按下去，共 3 次，取平均。偷跑算 1000 毫秒。', unit:'毫秒', near:25, low:true},
@@ -161,9 +161,11 @@ const seeded = v => () => (v = v*16807%2147483647)/2147483647; // 每支手機�
 // 接禮物的掉落表，hit = 碰到籃子高度的毫秒，set = 第幾波。每一波隨機選一種排法
 const TOUCH = 55; // 到籃子高度的前後幾毫秒內碰到都算
 function drops(rnd){
+  const fall = 1550; // 全部一樣快，盯著看才不會暈；難度靠越來越密
+  let chain = 0;
   const out = [], pick = (a,b) => a+rnd()*(b-a), clamp = (v,a,b) => Math.max(a, Math.min(b, v));
-  for(let hit=1400, set=0; hit<14300; set++){
-    const hard = hit/14300, fall = 1450-hard*600, kind = rnd(), put = (after, x, bad) => out.push({set, open:kind>=.82, x, bad, fall, hit:hit+after});
+  for(let hit=1600, set=0; hit<14300; set++){
+    const hard = hit/14300, kind = rnd(), put = (after, x, bad, wall) => out.push({set, open:kind>=.82, x, bad, wall, fall, hit:hit+after});
     let long = 0;
     if(kind<.2){ // 一整排同時掉，每兩個禮物中間夾一顆炸彈
       const n = 2+Math.floor(rnd()*2), wide = pick(84, 250/(n-1)), x = pick(24, 276-wide*(n-1));
@@ -173,7 +175,7 @@ function drops(rnd){
         const w = [pick(a,b)]; while(w.length<n) w.push(clamp(w.at(-1)+pick(-turn,turn), a, b)); return w;
       });
       long = (n-1)*100;
-      walls.forEach(w => w.forEach((x,i) => put(i*100, x, true)));
+      for(const w of walls){ w.forEach((x,i) => put(i*100, x, true, chain)); chain++ }
       const inside = (lane, after) => { // 這時候這一邊的隨機位置，離牆夠遠
         const near = w => w.slice(Math.floor(after/100), Math.ceil(after/100)+1), a = lane ? Math.max(...near(walls[lane-1]))+46 : 24, b = lane<walls.length ? Math.min(...near(walls[lane]))-46 : 276;
         return pick(a, Math.max(a, b));
@@ -184,10 +186,10 @@ function drops(rnd){
         if(rnd()<.3){ const after = pick(0, long); put(after, inside(lane, after), true) } // 牆的旁邊偶爾也有炸彈
       }
     } else { // 亂掉一通
-      long = pick(150, 500);
-      for(let i=3+Math.floor(rnd()*3); i; i--) put(pick(0, long), pick(24, 276), i>1 && rnd()<.5);
+      long = pick(250, 600);
+      for(let i=3+Math.floor(rnd()*2); i; i--) put(pick(0, long), pick(24, 276), i>1 && rnd()<.5);
     }
-    hit += long+pick(330, 620)*(1-.35*hard);
+    hit += long+pick(480, 760)*(1-.35*hard);
   }
   return out;
 }
@@ -341,7 +343,7 @@ const PLAY = {
       let t = 0, score = 0;
       for(let a=1500+rnd()*2500; a<14500;){ const d = 700+rnd()*1300; reds.push([a, a+d]); a += d+900+rnd()*2600 } // 紅燈時間隨機，但每支手機相同
       const red = () => reds.some(([from,to]) => t>=from && t<to);
-      const step = () => { if(!alive()) return; const stop = red(); score = Math.max(0, score+(stop ? -2 : 1)); if(stop) beep(160) };
+      const step = () => { if(!alive()) return; const stop = red(); score += stop ? -2 : 1; if(stop) beep(160) };
       c.onpointerdown = step;
       c.onkeydown = e => { if(!e.repeat && (e.key===' ' || e.key==='Enter')) step() };
       loop(alive, now => {
@@ -352,7 +354,7 @@ const PLAY = {
         wash(stop ? '#ff8fa5' : '#cfe9bd'); wash('#c99a63', road, 110);
         x.fillStyle = '#fff'; for(let i=0; i<6; i++) x.fillRect(((i*70-score*9)%420+420)%420-60, road+52, 36, 6); // 跑道往後退
         x.fillStyle = '#2b0710'; x.font = '900 72px sans-serif'; x.fillText(score+' 步', 150, H*.32);
-        x.save(); x.translate(150, road+28-score%2*12); x.scale(-1,1); horse(0, 0); x.restore();
+        x.save(); x.translate(150, road+28-Math.abs(score%2)*12); x.scale(-1,1); horse(0, 0); x.restore();
       });
     });
   },
@@ -385,7 +387,9 @@ const PLAY = {
   },
   catch(box, done, alive){
     ready(box, '準備好了，開始接', () => {
-      const {c, H, wash, at, stamp} = arena(box, '左右移動籃子接禮物', 15, '0 分'), items = drops(luck(72345678)), gift = stamp('🎁', 36), bomb = stamp('💣', 36), basket = stamp('🧺', 58);
+      const {c, x, H, wash, at, stamp} = arena(box, '左右移動籃子接禮物', 15, '0 分'), items = drops(luck(72345678)), gift = stamp('🎁', 36), bomb = stamp('💣', 36), basket = stamp('🧺', 58), boom = stamp('💥', 44), chains = [];
+      for(const o of items) if(o.wall!=null) (chains[o.wall] ||= []).push(o);
+      for(const w of chains) w[0].end = w.at(-1).end = true;
       let goal = 150, me = 150, score = 0, last = 0, hurt = 0;
       const move = v => goal = Math.max(20, Math.min(280, v));
       c.onpointerdown = c.onpointermove = e => move(at(e));
@@ -394,17 +398,19 @@ const PLAY = {
         const from = me, reach = 1.2*(t-last);
         if(t>=15000){ done(score); return false }
         me += Math.max(-reach, Math.min(reach, goal-me)); // 籃子用滑的過去，不能瞬間跳過炸彈
-        wash('#ffe3e8');
+        const Y = o => (1+(t-o.hit)/o.fall)*(H-42)-20;
+        wash('#a9c3c9'); x.strokeStyle = '#6b3a4a'; x.lineWidth = 14; x.lineCap = x.lineJoin = 'round';
+        for(const w of chains) if(t>w[0].hit-w[0].fall && t<w.at(-1).hit+500){ x.beginPath(); for(const o of w) x.lineTo(o.x, Y(o)); x.stroke() } // 一整條引線，不畫一串閃過去的炸彈
         for(const o of items){
           const late = t-o.hit, size = o.bad ? 24 : 36;
           if(o.gone || late<-o.fall || late>500) continue;
           if(late>=-TOUCH && last-o.hit<=TOUCH && o.x>Math.min(from, me)-size && o.x<Math.max(from, me)+size){
             o.gone = true; score = Math.max(0, score+(o.bad ? -2 : 1)); $('pts').textContent = score+' 分'; beep(o.bad ? 160 : 660);
             if(o.bad) hurt = t+350;
-          } else (o.bad ? bomb : gift)(o.x, (1+late/o.fall)*(H-42)-20);
+          } else if(o.wall==null || o.end) (o.bad ? bomb : gift)(o.x, Y(o));
         }
         basket(me, H-62);
-        if(t<hurt) wash(`rgba(196,18,47,${(hurt-t)/350*.35})`);
+        if(t<hurt) boom(me, H-92);
         last = t;
       });
     });
@@ -469,10 +475,15 @@ const PLAY = {
       const stop = () => {
         const sec = (performance.now()-t0)/1000;
         if(v || sec<1 || !alive()) return; // 剛開始的連點不算
-        v = Math.min(8, +sec.toFixed(2)); b.className = 'pad'; b.textContent = v<8 ? `你按在 ${v.toFixed(2)} 秒` : '超過 8 秒了'; setTimeout(() => { if(alive()) done(v) }, 1200);
+        v = Math.min(8, +sec.toFixed(2)); b.className = 'pad'; b.style.color = ''; b.textContent = v<8 ? `你按在 ${v.toFixed(2)} 秒` : '超過 8 秒了'; setTimeout(() => { if(alive()) done(v) }, 1200);
       };
       b.onpointerdown = stop; b.onkeydown = e => { if(!e.repeat && (e.key===' ' || e.key==='Enter')) stop() }; b.oncontextmenu = e => e.preventDefault();
-      loop(() => alive() && !v, () => { const sec = (performance.now()-t0)/1000, text = sec<2 ? sec.toFixed(1) : '？'; if(sec>=8) stop(); else if(b.textContent!==text) b.textContent = text });
+      loop(() => alive() && !v, () => {
+        const sec = (performance.now()-t0)/1000, text = sec<2.6 ? sec.toFixed(1) : '？';
+        if(sec>=8) return stop();
+        b.style.color = `rgba(255,255,255,${Math.max(0, Math.min(1, sec<2.6 ? (2.6-sec)/1.6 : (sec-2.6)/.8))})`; // 第 1 秒開始淡掉，再淡入問號
+        if(b.textContent!==text) b.textContent = text;
+      });
     });
   },
   react(box, done, alive){
