@@ -42,22 +42,24 @@ div.opt{justify-content:space-between}.opt i{position:absolute;inset:0 auto 0 0;
 .rank span{flex:1}.rank .me,.rows .me{outline:3px solid #fff}
 .icon{font-size:110px;line-height:1.2}
 .near{background:#fff;color:var(--ink);border-radius:14px;padding:10px 14px;margin:0 0 14px;font-size:19px;font-weight:900}
-.stage{display:block;width:100%;max-width:min(420px,62vh);margin:14px auto;border-radius:18px;touch-action:none;user-select:none;-webkit-user-select:none}
-.paper{background:#fff}.paper polyline{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
-.hold{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.hands{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}.hands button{font-size:52px;padding:22px 0;background:#fff}
+.stage{display:block;width:100%;max-width:min(420px,62vh);margin:14px auto;border-radius:18px}
+.paper{background:#fff}.paper polyline{fill:none;stroke:var(--ink);stroke-width:2.5px;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
 .fuse{height:12px;border-radius:6px;background:var(--sun);transform-origin:left;animation:fuse var(--t) linear forwards}@keyframes fuse{to{transform:scaleX(0)}}
 .wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;margin:14px 0;font-size:15px;line-height:1.35}.wall svg{display:block;width:100%;border-radius:12px;margin:0 0 4px}
 .rows{display:grid;gap:8px;margin:14px 0;text-align:left}.rows div{display:flex;gap:10px;align-items:center;background:var(--deep);border-radius:12px;padding:6px 14px}
 .rows b{width:9em;font-weight:500;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.rows span{font-size:24px;line-height:1.3;letter-spacing:.2em}
 .duo{display:flex;gap:12px;justify-content:center;margin:12px 0}.duo svg{width:110px;border-radius:12px}
-.holes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;touch-action:none;user-select:none;-webkit-user-select:none}.holes button{aspect-ratio:1;font-size:46px;line-height:1;padding:0;border-radius:50%;background:var(--deep)}
-.points{font-size:28px;font-weight:900;margin:8px 0}canvas.stage{background:var(--pink);max-width:min(420px,46vh)}
-.lamp{border-radius:14px;font-size:22px;font-weight:900;padding:3px;margin:6px 0;background:#7cbf5a;color:var(--ink)}.lamp.stop{background:var(--deep);color:#fff}
-.light{width:100%;height:44vh;font-size:44px;border-radius:28px;background:var(--deep);color:#fff}.light.on{background:#7cbf5a;color:var(--ink)}
+.full{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;background:var(--red);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.full *{touch-action:none}
+.full>canvas,.full>svg,.pad{position:absolute;inset:0;width:100%;height:100%;max-width:none;margin:0;border-radius:0}.full .paper polyline{stroke-width:6px}#isle{background:#2f9fd0}
+.pad{display:grid;place-items:center;background:var(--deep);color:#fff;font-size:44px}.pad.on{background:#7cbf5a;color:var(--ink)}
+.hud{position:relative;z-index:1;padding:12px 16px 0;pointer-events:none}.hud .fuse{box-shadow:0 0 0 2px var(--ink)}
+.points{display:inline-block;background:#2b0710d9;border-radius:14px;padding:2px 18px;margin-top:10px;font-size:26px;font-weight:900}.points:empty{display:none}
+.full .go{position:absolute;inset:auto 16px 16px;width:auto;box-shadow:0 0 0 3px var(--ink)}
+.holes,.hands{flex:1;min-height:0;display:grid;gap:10px;padding:14px 16px 16px;grid:repeat(4,minmax(0,1fr))/repeat(3,minmax(0,1fr))}.hands{grid:repeat(3,minmax(0,1fr))/1fr}
+.holes button,.hands button{padding:0;font-size:min(17vw,76px);line-height:1;border-radius:28px;background:var(--deep)}.hands button{font-size:min(28vw,120px);background:#fff}
 #film{position:fixed;inset:0;width:100%;height:100%;z-index:5}#cut{position:fixed;right:16px;bottom:16px;z-index:6}#cut.tap{left:16px;margin:auto;max-width:420px;background:var(--sun);color:var(--ink);font-size:20px;font-weight:900}
 [hidden]{display:none!important}
-#warn{background:var(--sun);color:var(--ink);font-weight:900;text-align:center;border-radius:12px;padding:8px 14px;margin:0 auto 16px;max-width:460px}#warn:empty{display:none}
+#warn{position:relative;z-index:5;background:var(--sun);color:var(--ink);font-weight:900;text-align:center;border-radius:12px;padding:8px 14px;margin:0 auto 16px;max-width:460px}#warn:empty{display:none}
 </style></head><body>
 <div id="warn" role="status"></div><button id="door" class="quiet" hidden></button><main id="app"></main><dialog id="card"></dialog>
 <script>
@@ -69,15 +71,15 @@ const DATABASE_URL = 'https://gift-match-95647-default-rtdb.asia-southeast1.fire
 const ROUNDS = [
   {kind:'balloon', icon:'🎈', title:'吹氣球', hint:'按住開始吹，覺得夠大就放開。吹太久會爆，只能吹一次！'},
   {kind:'rush', icon:'🐎', title:'賽馬紅綠燈', hint:'綠燈狂點往前衝，每下 +1 步。紅燈還點就退 2 步！15 秒。', unit:'步', near:3},
-  {kind:'catch', icon:'🎁', title:'接禮物', hint:'左右滑動籃子接禮物，15 秒。禮物 +1 分，炸彈 -2 分。', unit:'分', near:1},
-  {kind:'map', icon:'🏝️', title:'埋寶藏', hint:'在島上點一個地方埋寶藏。跟別人埋得越近，默契越高。'},
+  {kind:'catch', icon:'🎁', title:'接禮物', hint:'左右滑動籃子，15 秒。禮物 +1 分，炸彈 -2 分。好幾邊會同時掉禮物，看準要接哪一邊，硬闖會撞到炸彈！', unit:'分', near:1},
+  {kind:'map', icon:'🏝️', title:'埋寶藏', hint:'在島上滑動，選一個地方埋寶藏。跟別人埋得越近，默契越高。'},
   {kind:'mole', icon:'🐹', title:'打地鼠', hint:'一次會冒出好幾個，15 秒內打越多越好。地鼠 +1 分，炸彈 -2 分。', unit:'分', near:1},
   {kind:'fist', icon:'✌️', title:'快手猜拳', hint:'連出 5 拳，每拳只有 2 秒。出一樣的拳才有默契。'},
   {kind:'dodge', icon:'☄️', title:'隕石閃避', hint:'點左半邊往左，點右半邊往右。閃過 +2 分，撞到 -5 分。20 秒。', unit:'分', near:2},
-  {kind:'stack', icon:'🏗️', title:'疊禮物', hint:'點畫面放下禮物，沒對齊的部分會被切掉。30 秒內疊越高越好。', unit:'層', near:1},
+  {kind:'stack', icon:'🏗️', title:'疊禮物', hint:'點畫面任何地方放下禮物，沒對齊的部分會被切掉。30 秒內疊越高越好。', unit:'層', near:1},
   {kind:'ask', title:'最想收到哪種禮物？', opts:['好吃的', '實用的', '好笑的', '有質感的']},
   {kind:'react', icon:'⚡', title:'閃電反應', hint:'變綠的瞬間按下去，共 3 次，取平均。偷跑算 1000 毫秒。', unit:'毫秒', near:25, low:true},
-  {kind:'draw', icon:'🐱', title:'畫一隻貓', hint:'從第一筆開始只有 15 秒。畫得越像，默契越高。'}
+  {kind:'draw', icon:'🐱', title:'畫一隻貓', hint:'從第一筆開始只有 15 秒。跟別人畫得越像，默契越高。'}
 ];
 const MAX = 20; // shortcut: 配對運算量是 2 的人數次方，超過 20 人要換演算法
 
@@ -148,6 +150,25 @@ function scenes(n){
   list.push({kind:'drum', len:2600}, {kind:'crown', len:9000, i:0});
   let at = 0;
   return list.map(x => ({...x, at:(at += x.len)-x.len}));
+}
+const seeded = v => () => (v = v*16807%2147483647)/2147483647; // 每支手機出現的順序都一樣，才公平
+// 接禮物的掉落表，hit = 碰到籃子高度的毫秒。炸彈牆把畫面隔成 2~3 邊，每一邊同時掉禮物；牆從第一個禮物擋到最後一個，想全接一定會撞到炸彈
+const TOUCH = 55; // 到籃子高度的前後幾毫秒內碰到都算
+function drops(){
+  const rnd = seeded(72345678), out = [];
+  for(let hit=1500, set=0; hit<14500; hit+=1000-hit/45, set++){ // 越後面越密、越快
+    const walls = rnd()<.4 ? [95, 205] : [125+rnd()*50], edge = [-22, ...walls, 322], fall = 1500-hit/25;
+    const put = (x, after, bad) => out.push({set, x, bad, fall, hit:hit+after});
+    const many = walls.length>1 ? [1,2,3] : [1,3]; // 每一邊幾個禮物，順序打亂
+    for(let i=many.length-1; i; i--){ const j = Math.floor(rnd()*(i+1)); [many[i], many[j]] = [many[j], many[i]] }
+    many.forEach((n,i) => {
+      const x = () => edge[i]+46+rnd()*(edge[i+1]-edge[i]-92);
+      for(const after of [[150], [0,300], [0,150,300]][n-1]) put(x(), after, false);
+      if(n===3 && rnd()<.5) put(x(), rnd()<.5 ? 75 : 225, true); // 禮物最多的那邊偶爾也藏炸彈
+    });
+    for(const wall of walls) for(let after=0; after<=300; after+=100) put(wall, after, true);
+  }
+  return out;
 }
 /* pairing:end */
 
@@ -224,13 +245,17 @@ function proof(g){ // 這一組哪裡像
 }
 /* 遊戲的圖，作答和公布結果共用 */
 const HANDS = ['✊','✋','✌️'];
-const sketch = lines => `<svg class="paper" viewBox="0 0 100 100">${lines.map(l => `<polyline points="${esc(l)}"/>`).join('')}</svg>`;
+const sketch = lines => { // 只裁出有畫的地方，縮圖才看得清楚
+  const p = lines.flatMap(l => l.split(' ').map(v => v.split(',').map(Number))), [x, y] = [0,1].map(k => { const v = p.map(q => q[k]); return [Math.min(...v), Math.max(...v)] });
+  const size = Math.max(x[1]-x[0], y[1]-y[0], 1)*1.16;
+  return `<svg class="paper" viewBox="${(x[0]+x[1]-size)/2} ${(y[0]+y[1]-size)/2} ${size} ${size}">${lines.map(l => `<polyline points="${esc(l)}"/>`).join('')}</svg>`;
+};
 const balloon = v => `<svg class="stage" viewBox="0 0 200 200"><g class="air" transform="translate(100 185) scale(${.12+.88*v})"><path d="M0 0C-95 -70 -75 -175 0 -175S95 -70 0 0z" fill="#ffd84d"/><path d="M-9 8L0 -4L9 8z" fill="#d9a900"/><ellipse cx="-28" cy="-125" rx="11" ry="22" fill="#fff" opacity=".6" transform="rotate(20 -28 -125)"/></g>${v>=1 ? '<text x="100" y="120" font-size="90" text-anchor="middle">💥</text>' : ''}</svg>`;
-const island = pins => `<svg class="stage" id="isle" viewBox="0 0 100 100"><path d="M0 0h100v100H0z" fill="#2f9fd0"/>
+const island = (pins, extra='') => `<svg class="stage" id="isle" viewBox="0 0 100 100"><path d="M0 0h100v100H0z" fill="#2f9fd0"/>
   <path d="M14 48C8 24 30 8 52 12C78 6 96 28 88 52C94 78 70 94 48 88C24 94 8 74 14 48z" fill="#f6dc9a"/><path d="M22 48C18 30 34 18 52 20C72 16 86 32 80 52C84 70 66 82 48 79C30 84 18 68 22 48z" fill="#7cbf5a"/>
   <path d="M28 44L41 22L54 44z" fill="#8a6f5c"/><path d="M36.500 29.500L41 22L45.500 29.500L41 32z" fill="#fff"/><ellipse cx="64" cy="58" rx="11" ry="7" fill="#2f9fd0"/>
   <path d="M28 64h13v10H28z" fill="#c4122f"/><path d="M26 64L34.500 56L43 64z" fill="#8f0a20"/><path d="M69 28v11M76 34v9M53 70v8" stroke="#7a4a21" stroke-width="2"/><circle cx="69" cy="27" r="5" fill="#2f7d3b"/><circle cx="76" cy="33" r="4" fill="#2f7d3b"/><circle cx="53" cy="69" r="4" fill="#2f7d3b"/>
-  ${pins.map(([x,y,e]) => `<text x="${+x}" y="${+y+2.5}" font-size="7" text-anchor="middle">${esc(e)}</text>`).join('')}</svg>`;
+  ${pins.map(([x,y,e]) => `<text x="${+x}" y="${+y+2.5}" font-size="7" text-anchor="middle">${esc(e)}</text>`).join('')}${extra}</svg>`;
 let ac;
 function beep(hz, after=0){
   ac ||= new AudioContext(); ac.resume();
@@ -251,105 +276,103 @@ function gifts(faces){ // 每人一個禮物盒，用同一條緞帶綁在一起
 const roundHead = r => `<h2>第 ${r+1} / ${ROUNDS.length} 關</h2><h1>${ROUNDS[r].title}</h1>`;
 
 /* ---------- 小遊戲 ---------- */
-// 每個小遊戲：box = 畫面，done(值) = 交出結果，alive() = 這一關還沒結束
-const seeded = v => () => (v = v*16807%2147483647)/2147483647; // 每支手機出現的順序都一樣，才公平
+// 每個小遊戲：box = 畫面，done(值) = 交出結果，alive() = 這一關還沒結束。按下「準備好了」之後整個螢幕都是遊戲
 const ready = (box, text, run) => { box.innerHTML = `<button class="go">${text}</button>`; box.firstChild.onclick = run };
-const pen = c => { // 照螢幕實際像素畫才不會糊，座標仍然是 300×360
-  const k = c.clientWidth*Math.min(3, devicePixelRatio||1)/300, x = c.getContext('2d');
-  c.width = Math.round(300*k); c.height = Math.round(360*k); x.scale(k, k); return x;
-};
+const full = (box, html) => { box.className = 'full'; box.innerHTML = html };
 const fuse = sec => `<div class="fuse" style="--t:${sec}s"></div>`;
+const hud = (sec, text) => `<div class="hud">${sec ? fuse(sec) : '<div id="fuse"></div>'}<p class="points" id="pts">${text}</p></div>`;
+function arena(box, label, sec, text){ // 全螢幕畫布：遊戲座標寬 300、高 H，置中；照螢幕實際像素畫才不會糊
+  full(box, `<canvas tabindex="0" aria-label="${label}"></canvas>${hud(sec, text)}`);
+  const c = box.firstChild, x = c.getContext('2d'), w = c.clientWidth, h = c.clientHeight, dpr = Math.min(3, devicePixelRatio||1);
+  const k = Math.min(w/300, h/420), H = h/k, side = (w/k-300)/2;
+  c.width = Math.round(w*dpr); c.height = Math.round(h*dpr); x.scale(k*dpr, k*dpr); x.translate(side, 0); x.textAlign = 'center'; x.textBaseline = 'middle';
+  return {c, x, H, at: e => e.clientX/k-side, wash: (color, y=0, high=H) => { x.fillStyle = color; x.fillRect(-side, y, 300+2*side, high) }};
+}
+const spot = (svg, e) => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()), m = svg.viewBox.baseVal.width; return [p.x, p.y].map(v => Math.max(0, Math.min(m, Math.round(v)))) };
 const PLAY = {
   rush(box, done, alive){
     ready(box, '準備好了，上馬', () => {
-      box.innerHTML = fuse(15)+'<p class="lamp" id="lamp"></p><canvas class="stage" width="300" height="360" tabindex="0" aria-label="點擊讓馬前進"></canvas>';
-      const c = box.querySelector('canvas'), x = pen(c), rnd = seeded(43218765), t0 = performance.now(), reds = [];
+      const {c, x, H, wash} = arena(box, '點擊讓馬前進', 15, ''), rnd = seeded(43218765), t0 = performance.now(), reds = [], road = H*.52;
       for(let a=1500+rnd()*2500; a<14500;){ const d = 700+rnd()*1300; reds.push([a, a+d]); a += d+900+rnd()*2600 } // 紅燈時間隨機，但每支手機相同
       const red = () => { const t = performance.now()-t0; return reds.some(([from,to]) => t>=from && t<to) };
       let score = 0;
       const step = () => { if(!alive()) return; const stop = red(); score = Math.max(0, score+(stop ? -2 : 1)); if(stop) beep(160) };
       c.onpointerdown = step;
       c.onkeydown = e => { if(!e.repeat && (e.key===' ' || e.key==='Enter')) step() };
-      x.textAlign = 'center';
       (function frame(){
         if(!alive()) return;
         if(performance.now()-t0>=15000) return done(score);
         const stop = red();
-        $('lamp').className = stop ? 'lamp stop' : 'lamp'; $('lamp').textContent = stop ? '🔴 停！別點' : '🟢 衝！';
-        x.fillStyle = stop ? '#ffb3c1' : '#cfe9bd'; x.fillRect(0,0,300,360);
-        x.fillStyle = '#c99a63'; x.fillRect(0,215,300,90);
-        x.fillStyle = '#fff'; for(let i=0; i<6; i++) x.fillRect(((i*70-score*9)%420+420)%420-60, 257, 36, 6); // 跑道往後退
-        x.fillStyle = '#2b0710'; x.font = '900 64px sans-serif'; x.fillText(score+' 步', 150, 110);
-        x.save(); x.translate(150, 262-score%2*12); x.scale(-1,1); x.font = '84px sans-serif'; x.fillText('🐎', 0, 0); x.restore();
+        $('pts').textContent = stop ? '🔴 停！別點' : '🟢 衝！';
+        wash(stop ? '#ff8fa5' : '#cfe9bd'); wash('#c99a63', road, 110);
+        x.fillStyle = '#fff'; for(let i=0; i<6; i++) x.fillRect(((i*70-score*9)%420+420)%420-60, road+52, 36, 6); // 跑道往後退
+        x.fillStyle = '#2b0710'; x.font = '900 72px sans-serif'; x.fillText(score+' 步', 150, H*.32);
+        x.save(); x.translate(150, road+28-score%2*12); x.scale(-1,1); x.font = '96px sans-serif'; x.fillText('🐎', 0, 0); x.restore();
         requestAnimationFrame(frame);
       })();
     });
   },
   dodge(box, done, alive){
     ready(box, '準備好了，起飛', () => {
-      box.innerHTML = fuse(20)+'<p class="points" id="pts">0 分</p><canvas class="stage" width="300" height="360" tabindex="0" aria-label="點左右兩邊閃躲隕石"></canvas>';
-      const c = box.querySelector('canvas'), x = pen(c), rnd = seeded(65432187), t0 = performance.now(), rocks = [];
+      const {c, x, H, wash} = arena(box, '點左右兩邊閃躲隕石', 20, '0 分'), rnd = seeded(65432187), t0 = performance.now(), rocks = [];
       for(let a=600; a<18500; a+=620-a/75){ // 越後面越快，也越常一次兩顆，但一定留一條路
         const free = Math.floor(rnd()*3), two = rnd()<.2+a/30000;
         rocks.push({at:a, fall:1450-a/32, lanes:two ? [0,1,2].filter(l => l!==free) : [(free+1)%3]});
       }
       let lane = 1, score = 0, hurt = 0;
       const move = d => lane = Math.max(0, Math.min(2, lane+d));
-      c.onpointerdown = e => { const f = c.getBoundingClientRect(); move(e.clientX<f.left+f.width/2 ? -1 : 1) };
+      c.onpointerdown = e => move(e.clientX<c.clientWidth/2 ? -1 : 1);
       c.onkeydown = e => { if(e.key==='ArrowLeft') move(-1); if(e.key==='ArrowRight') move(1) };
-      x.textAlign = 'center';
       (function frame(){
         if(!alive()) return;
         const t = performance.now()-t0;
         if(t>=20000) return done(score);
-        x.fillStyle = t<hurt ? '#8f0a20' : '#1b1f4b'; x.fillRect(0,0,300,360);
-        x.fillStyle = '#ffffff22'; x.fillRect(99,0,2,360); x.fillRect(199,0,2,360);
-        x.fillStyle = '#fff'; x.font = '46px sans-serif'; // 表情符號會吃到 fillStyle 的透明度
+        wash(t<hurt ? '#8f0a20' : '#1b1f4b');
+        x.fillStyle = '#ffffff22'; x.fillRect(99,0,2,H); x.fillRect(199,0,2,H);
+        x.fillStyle = '#fff'; x.font = '56px sans-serif'; // 表情符號會吃到 fillStyle 的透明度
         for(const o of rocks){
-          const y = (t-o.at)/o.fall*310;
-          if(o.gone || y<0) continue;
-          if(y>=300){
+          const p = (t-o.at)/o.fall;
+          if(o.gone || p<0) continue;
+          if(p>=1){
             o.gone = true; const hit = o.lanes.includes(lane);
             score += hit ? -5 : 2; $('pts').textContent = score+' 分';
             if(hit){ hurt = t+250; beep(140) }
-          } else o.lanes.forEach(l => x.fillText('☄️', l*100+50, y+10));
+          } else o.lanes.forEach(l => x.fillText('☄️', l*100+50, p*(H-90)-20));
         }
-        x.fillText('🚀', lane*100+50, 338);
+        x.fillText('🚀', lane*100+50, H-70);
         requestAnimationFrame(frame);
       })();
     });
   },
   catch(box, done, alive){
     ready(box, '準備好了，開始接', () => {
-      box.innerHTML = fuse(15)+'<p class="points" id="pts">0 分</p><canvas class="stage" width="300" height="360" tabindex="0" aria-label="左右移動籃子接禮物"></canvas>';
-      const c = box.querySelector('canvas'), x = pen(c), rnd = seeded(72345678), t0 = performance.now();
-      const items = Array.from({length:36}, (_,k) => ({at:k*400, x:25+rnd()*250, bad:rnd()<.25, fall:1250-k*20}));
-      let at = 150, score = 0;
-      const move = v => at = Math.max(20, Math.min(280, v));
-      c.onpointerdown = c.onpointermove = e => { const f = c.getBoundingClientRect(); move((e.clientX-f.left)/f.width*300) };
-      c.onkeydown = e => { if(e.key==='ArrowLeft') move(at-30); if(e.key==='ArrowRight') move(at+30) };
-      x.textAlign = 'center';
+      const {c, x, H, wash, at} = arena(box, '左右移動籃子接禮物', 15, '0 分'), t0 = performance.now(), items = drops();
+      let goal = 150, me = 150, score = 0, last = 0, hurt = 0;
+      const move = v => goal = Math.max(20, Math.min(280, v));
+      c.onpointerdown = c.onpointermove = e => move(at(e));
+      c.onkeydown = e => { if(e.key==='ArrowLeft') move(goal-30); if(e.key==='ArrowRight') move(goal+30) };
       (function frame(){
         if(!alive()) return;
-        const t = performance.now()-t0;
+        const t = performance.now()-t0, from = me, reach = 1.2*(t-last);
         if(t>=15000) return done(score);
-        x.clearRect(0,0,300,360); x.font = '34px sans-serif';
+        me += Math.max(-reach, Math.min(reach, goal-me)); // 籃子用滑的過去，不能瞬間跳過炸彈
+        wash(t<hurt ? '#ff8fa5' : '#ffe3e8'); x.font = '36px sans-serif'; x.fillStyle = '#000';
         for(const o of items){
-          const y = (t-o.at)/o.fall*320;
-          if(o.gone || y<0) continue;
-          if(y>=310){ // 掉到籃子的高度
-            o.gone = true;
-            if(Math.abs(o.x-at)<34){ score = Math.max(0, score+(o.bad ? -2 : 1)); $('pts').textContent = score+' 分'; beep(o.bad ? 160 : 660) }
-          } else x.fillText(o.bad ? '💣' : '🎁', o.x, y+20);
+          const late = t-o.hit, size = o.bad ? 24 : 36;
+          if(o.gone || late<-o.fall || late>500) continue;
+          if(late>=-TOUCH && last-o.hit<=TOUCH && o.x>Math.min(from, me)-size && o.x<Math.max(from, me)+size){
+            o.gone = true; score = Math.max(0, score+(o.bad ? -2 : 1)); $('pts').textContent = score+' 分'; beep(o.bad ? 160 : 660);
+            if(o.bad) hurt = t+200;
+          } else x.fillText(o.bad ? '💣' : '🎁', o.x, (1+late/o.fall)*(H-50)-20);
         }
-        x.font = '50px sans-serif'; x.fillText('🧺', at, 348);
-        requestAnimationFrame(frame);
+        x.font = '58px sans-serif'; x.fillText('🧺', me, H-62);
+        last = t; requestAnimationFrame(frame);
       })();
     });
   },
   mole(box, done, alive){
     ready(box, '準備好了，開打', () => {
-      box.innerHTML = fuse(15)+'<p class="points" id="pts">0 分</p><div class="holes">'+'<button aria-label="洞"></button>'.repeat(9)+'</div>';
+      full(box, hud(15, '0 分')+'<div class="holes">'+'<button aria-label="洞"></button>'.repeat(12)+'</div>');
       const holes = [...box.querySelectorAll('.holes button')], rnd = seeded(91827364), end = performance.now()+15000;
       let score = 0, wave = [], up = new Map(); // up：還沒被打的洞 → 是不是炸彈
       holes.forEach((h,i) => h.onpointerdown = () => {
@@ -372,8 +395,7 @@ const PLAY = {
   },
   stack(box, done, alive){
     ready(box, '準備好了，開始疊', () => {
-      box.innerHTML = fuse(30)+'<p class="points" id="pts">0 層</p><canvas class="stage" width="300" height="360" tabindex="0" aria-label="點一下放下禮物"></canvas>';
-      const c = box.querySelector('canvas'), x = pen(c), color = ['#c4122f','#ffd84d','#7cbf5a','#2f9fd0'], tower = [{x:80, w:140}], begin = performance.now();
+      const {c, x, H, wash} = arena(box, '點一下放下禮物', 30, '0 層'), color = ['#c4122f','#ffd84d','#7cbf5a','#2f9fd0'], tower = [{x:80, w:140}], begin = performance.now(), fits = Math.floor(H*.55/30);
       let t0 = begin, over = false;
       const finish = () => { over = true; if(alive()) done(tower.length-1) };
       const pos = () => { // 左右來回，越高越快
@@ -391,27 +413,27 @@ const PLAY = {
       c.onpointerdown = drop;
       c.onkeydown = e => { if(!e.repeat && (e.key===' ' || e.key==='Enter')) drop() };
       const block = (o, i) => {
-        const y = 334-i*24+Math.max(0, tower.length-11)*24;
-        x.fillStyle = color[i%4]; x.fillRect(o.x, y, o.w, 23); x.fillStyle = '#fff8'; x.fillRect(o.x+o.w/2-4, y, 8, 23);
+        const y = H-60-i*30+Math.max(0, tower.length-fits)*30;
+        x.fillStyle = color[i%4]; x.fillRect(o.x, y, o.w, 29); x.fillStyle = '#fff8'; x.fillRect(o.x+o.w/2-4, y, 8, 29);
       };
       (function frame(){
         if(over || !alive()) return;
         if(performance.now()-begin>=30000) return finish();
-        x.clearRect(0,0,300,360); tower.forEach(block); block({x:pos(), w:tower.at(-1).w}, tower.length);
+        wash('#ffe3e8'); tower.forEach(block); block({x:pos(), w:tower.at(-1).w}, tower.length);
         requestAnimationFrame(frame);
       })();
     });
   },
   react(box, done, alive){
     ready(box, '準備好了', () => {
-      box.innerHTML = '<button class="light hold" id="light"></button><p id="left"></p>';
+      full(box, '<button class="pad" id="light"></button>'+hud(0, ''));
       const b = $('light'), rnd = seeded(55667788), ms = [];
       let green = 0, timer, rest = false;
       const next = () => {
         if(!alive()) return;
         if(ms.length===3) return done(Math.round((ms[0]+ms[1]+ms[2])/3));
-        green = 0; rest = false; b.className = 'light hold'; b.textContent = '等變綠⋯'; $('left').textContent = `第 ${ms.length+1} / 3 次`;
-        timer = setTimeout(() => { green = performance.now(); b.className = 'light hold on'; b.textContent = '按！'; timer = setTimeout(hit, 1000) }, 1000+rnd()*2500);
+        green = 0; rest = false; b.className = 'pad'; b.textContent = '等變綠⋯'; $('pts').textContent = `第 ${ms.length+1} / 3 次`;
+        timer = setTimeout(() => { green = performance.now(); b.className = 'pad on'; b.textContent = '按！'; timer = setTimeout(hit, 1000) }, 1000+rnd()*2500);
       };
       const hit = () => {
         if(rest || !alive()) return;
@@ -424,36 +446,41 @@ const PLAY = {
     });
   },
   balloon(box, done, alive){
-    box.innerHTML = balloon(0)+'<button class="go hold" id="hold">按住吹氣</button>';
-    const b = $('hold'), air = box.querySelector('.air'); let t0 = 0;
-    const size = () => Math.min(1, (performance.now()-t0)/5000);
-    const scale = v => air.setAttribute('transform', `translate(100 185) scale(${.12+.88*v})`);
-    const stop = () => {
-      if(!t0) return;
-      const v = size(); t0 = 0;
-      if(v<.05) scale(0); else if(alive()) done(+v.toFixed(3)); // 不小心碰到的不算
-    };
-    const grow = () => { if(!t0 || !alive()) return; scale(size()); if(size()>=1) stop(); else requestAnimationFrame(grow) };
-    const start = () => { if(!t0){ t0 = performance.now(); grow() } };
-    b.onpointerdown = () => { start(); for(const e of ['pointerup','pointercancel']) addEventListener(e, stop, {once:true}) };
-    b.onkeydown = e => { if(e.key===' ' || e.key==='Enter') start() };
-    b.onkeyup = stop; b.oncontextmenu = e => e.preventDefault();
+    ready(box, '準備好了，開始吹', () => {
+      full(box, `<button class="pad" id="hold" aria-label="按住吹氣">${balloon(0)}</button>${hud(0, '按住畫面任何地方')}`);
+      const b = $('hold'), air = box.querySelector('.air'); let t0 = 0;
+      const size = () => Math.min(1, (performance.now()-t0)/5000);
+      const scale = v => air.setAttribute('transform', `translate(100 185) scale(${.12+.88*v})`);
+      const stop = () => {
+        if(!t0) return;
+        const v = size(); t0 = 0;
+        if(v<.05) scale(0); else if(alive()) done(+v.toFixed(3)); // 不小心碰到的不算
+      };
+      const grow = () => { if(!t0 || !alive()) return; scale(size()); if(size()>=1) stop(); else requestAnimationFrame(grow) };
+      const start = () => { if(!t0){ t0 = performance.now(); grow() } };
+      b.onpointerdown = () => { start(); for(const e of ['pointerup','pointercancel']) addEventListener(e, stop, {once:true}) };
+      b.onkeydown = e => { if(e.key===' ' || e.key==='Enter') start() };
+      b.onkeyup = stop; b.oncontextmenu = e => e.preventDefault();
+    });
   },
-  map(box, done, alive, mine){
-    box.innerHTML = island([[...(mine||[-20,-20]), me.emoji]]);
-    const isle = $('isle');
-    isle.onclick = e => {
-      const f = isle.getBoundingClientRect(), v = [(e.clientX-f.left)/f.width*100, (e.clientY-f.top)/f.height*100].map(Math.round);
-      const pin = isle.lastElementChild; pin.setAttribute('x', v[0]); pin.setAttribute('y', v[1]+2.5);
-      done(v);
-    };
+  map(box, done, alive){
+    ready(box, '準備好了，去埋寶藏', () => {
+      full(box, island([], `<g id="pin" visibility="hidden"><path d="M0 0V-16" stroke="#c4122f" stroke-width="1.5"/><circle r="1.8" fill="#c4122f"/><text y="-17" font-size="14" text-anchor="middle">${esc(me.emoji)}</text></g>`)
+        +hud(0, '滑動手指選位置')+'<button class="go" id="ok" disabled>就埋這裡</button>');
+      const isle = $('isle'), pin = $('pin'); let v;
+      isle.onpointerdown = isle.onpointermove = e => { // 針的尖端在手指下，動物在手指上方才看得到
+        if(!e.isPrimary || !e.buttons) return;
+        v = spot(isle, e); pin.setAttribute('transform', `translate(${v})`); pin.setAttribute('visibility', 'visible'); $('ok').disabled = false;
+      };
+      $('ok').onclick = $('ok').onpointerdown = () => { if(v && alive()) done(v) }; // 剛滑完馬上點，瀏覽器會吃掉 click
+    });
   },
   fist(box, done, alive){
     let got = '', timer;
     const next = () => {
       if(!alive()) return;
       if(got.length===5) return done(got);
-      box.innerHTML = `<h2>第 ${got.length+1} 拳</h2>${fuse(2)}<div class="hands">${HANDS.map((h,i) => `<button aria-label="${['石頭','布','剪刀'][i]}">${h}</button>`).join('')}</div>`;
+      full(box, `${hud(2, `第 ${got.length+1} 拳`)}<div class="hands">${HANDS.map((h,i) => `<button aria-label="${['石頭','布','剪刀'][i]}">${h}</button>`).join('')}</div>`);
       const pick = c => { clearTimeout(timer); got += c; next() };
       box.querySelectorAll('button').forEach((b,i) => b.onclick = () => pick(i));
       timer = setTimeout(pick, 2000, '-');
@@ -461,23 +488,24 @@ const PLAY = {
     ready(box, '準備好了，出拳', next);
   },
   draw(box, done, alive){
-    box.innerHTML = '<div id="fuse"></div><svg class="stage paper" viewBox="0 0 100 100"></svg><button class="go" id="ok" disabled>畫好了</button>';
-    const pad = box.querySelector('svg'), lines = []; let line = null, count = 0, last = '';
-    const at = e => { const f = pad.getBoundingClientRect(); return [(e.clientX-f.left)/f.width*100, (e.clientY-f.top)/f.height*100].map(v => Math.max(0, Math.min(100, Math.round(v)))).join() };
-    const finish = () => { clearTimeout(timer); if(alive() && lines.length) done(lines) };
-    let timer;
-    pad.onpointerdown = e => {
-      if(!e.isPrimary || count>800) return;
-      if(!lines.length){ timer = setTimeout(finish, 15000); $('fuse').className = 'fuse'; $('fuse').style.setProperty('--t', '15s'); $('ok').disabled = false }
-      last = at(e); lines.push(last+' '+last);
-      line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline'); line.setAttribute('points', lines.at(-1)); pad.append(line);
-    };
-    pad.onpointermove = e => {
-      if(!line || !e.isPrimary || count>800 || at(e)===last) return;
-      last = at(e); count++; lines[lines.length-1] += ' '+last; line.setAttribute('points', lines.at(-1));
-    };
-    pad.onpointerup = pad.onpointercancel = pad.onpointerleave = () => line = null;
-    $('ok').onclick = finish;
+    ready(box, '準備好了，開始畫', () => {
+      full(box, '<svg class="paper" viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice"></svg>'+hud(0, '畫一隻貓')+'<button class="go" id="ok" disabled>畫好了</button>');
+      const pad = box.querySelector('svg'), lines = []; let line = null, count = 0, last = '', timer;
+      const finish = () => { clearTimeout(timer); if(alive() && lines.length) done(lines) };
+      pad.onpointerdown = e => {
+        if(!e.isPrimary || count>800) return;
+        if(!lines.length){ timer = setTimeout(finish, 15000); $('fuse').className = 'fuse'; $('fuse').style.setProperty('--t', '15s'); $('ok').disabled = false }
+        last = spot(pad, e).join(); lines.push(last+' '+last);
+        line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline'); line.setAttribute('points', lines.at(-1)); pad.append(line);
+      };
+      pad.onpointermove = e => {
+        if(!line || !e.isPrimary || count>800) return;
+        const p = spot(pad, e).join(); if(p===last) return;
+        last = p; count++; lines[lines.length-1] += ' '+last; line.setAttribute('points', lines.at(-1));
+      };
+      pad.onpointerup = pad.onpointercancel = pad.onpointerleave = () => line = null;
+      $('ok').onclick = $('ok').onpointerdown = finish;
+    });
   }
 };
 /* ---------- 每一關的結果 ---------- */
@@ -597,12 +625,14 @@ function render(){
     chips(ids);
   } else if(s.phase==='ask'){
     const {kind, opts, hint, icon} = ROUNDS[s.q], mine = answer(me.id, s.q), key = 'ask'+s.q, send = v => set(`a/${me.id}/${s.q}`, v);
-    const done = mine!=null && !['ask','map'].includes(kind), left = ids.filter(id => answer(id,s.q)==null);
+    const done = mine!=null && kind!=='ask', left = ids.filter(id => answer(id,s.q)==null);
     const foot = '<p id="msg"></p><div class="chips" id="chips"></div><div class="bar" id="skip" hidden><button class="quiet">不等了，公布結果</button></div>';
     if(done) view('done'+s.q, `${roundHead(s.q)}<div class="icon">${icon}</div>${foot}`);
     else if(view(key, roundHead(s.q)+(opts ? `<div class="opts">${opts.map(o => `<button class="opt">${o}</button>`).join('')}</div>` : `<p>${hint}</p><div id="game"></div>`)+foot)){
       document.querySelectorAll('.opt').forEach((b,i) => b.onclick = () => send(i));
-      if(!opts) PLAY[kind]($('game'), send, () => viewKey===key, mine);
+      if(!opts) PLAY[kind]($('game'), v => { // 剛才還在狂點，先擋 0.8 秒，免得誤按到下一個畫面的按鈕
+        $('app').inert = true; setTimeout(() => $('app').inert = false, 800); send(v);
+      }, () => viewKey===key);
     }
     document.querySelectorAll('.opt').forEach((b,i) => b.setAttribute('aria-pressed', mine===i));
     $('msg').textContent = mine==null ? '' : (done ? '完成！' : '選好了，公布前都可以改。')+(left.length ? `還有 ${left.length} 人在玩` : '大家都好了');
